@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Threat Detection Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .header .status {
+            display: inline-block;
+            background: #10b981;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card.danger .value {
+            color: #ef4444;
+        }
+
+        .stat-card.warning .value {
+            color: #f59e0b;
+        }
+
+        .stat-card.success .value {
+            color: #10b981;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .threats-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .threats-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .threat-item {
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9fafb;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .threat-item:hover {
+            background: #f3f4f6;
+        }
+
+        .threat-item.high {
+            border-left-color: #ef4444;
+        }
+
+        .threat-item.medium {
+            border-left-color: #f59e0b;
+        }
+
+        .threat-item.low {
+            border-left-color: #10b981;
+        }
+
+        .threat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .threat-type {
+            font-weight: bold;
+            color: #333;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+
+        .threat-time {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .threat-details {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .severity-badge.high {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        .severity-badge.medium {
+            background: #fef3c7;
+            color: #f59e0b;
+        }
+
+        .severity-badge.low {
+            background: #d1fae5;
+            color: #10b981;
+        }
+
+        .ip-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .ip-item {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+        }
+
+        .ip-item .ip {
+            font-weight: bold;
+            color: #ef4444;
+            font-family: monospace;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .ip-item .info {
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .refresh-btn:hover {
+            background: #5568d3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ AI Threat Detection System</h1>
+            <p class="subtitle">Real-time monitoring and automated threat response (Simulation Mode)</p>
+            <span class="status" id="systemStatus">● System Online</span>
+            <button class="refresh-btn" onclick="refreshDashboard()">🔄 Refresh Data</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card danger">
+                <div class="label">Total Threats (24h)</div>
+                <div class="value" id="totalThreats">-</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="label">High Severity</div>
+                <div class="value" id="highSeverity">-</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="label">Medium Severity</div>
+                <div class="value" id="mediumSeverity">-</div>
+            </div>
+            <div class="stat-card success">
+                <div class="label">Low Severity</div>
+                <div class="value" id="lowSeverity">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Blocked IPs</div>
+                <div class="value" id="blockedIPs">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Events Processed</div>
+                <div class="value" id="totalEvents">-</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>📊 Threats Timeline (24 Hours)</h3>
+                <canvas id="timelineChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🎯 Threat Types Distribution</h3>
+                <canvas id="threatTypesChart"></canvas>
+            </div>
+        </div>
+
+        <div class="threats-section">
+            <h3>🚨 Recent Threats</h3>
+            <div id="recentThreats" class="loading">Loading threats...</div>
+        </div>
+
+        <div class="threats-section">
+            <h3>👤 Top Attacking IPs</h3>
+            <div id="topAttackers" class="ip-list loading">Loading attackers...</div>
+        </div>
+
+        <div class="threats-section">
+            <h3>🚫 Currently Blocked IPs</h3>
+            <div id="blockedIPsList" class="ip-list loading">Loading blocked IPs...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG & STATE ---
+        let timelineChart, threatTypesChart;
+        const THREAT_TYPES = ['SQL_INJECTION', 'BRUTE_FORCE', 'XSS', 'DDoS', 'MALWARE_UPLOAD', 'ANOMALY_DETECTED'];
+        const SEVERITIES = ['high', 'medium', 'low'];
+        
+        // --- HELPER FUNCTIONS ---
+        
+        // Generate random integer between min and max
+        const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        
+        // Generate random IP address
+        const randomIP = () => `${randomInt(10, 200)}.${randomInt(0, 255)}.${randomInt(0, 255)}.${randomInt(1, 254)}`;
+        
+        // Generate random timestamp within last X minutes
+        const randomTimeAgo = (minutes) => {
+            const now = new Date();
+            return new Date(now - randomInt(0, minutes * 60 * 1000)).toISOString();
+        };
+
+        // Format relative time
+        function formatRelativeTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000); // seconds
+
+            if (diff < 60) return `${diff}s ago`;
+            if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+            return `${Math.floor(diff / 86400)}d ago`;
+        }
+
+        // --- MOCK DATA GENERATORS ---
+
+        function generateStats() {
+            // Simulate counts
+            const high = randomInt(10, 50);
+            const medium = randomInt(50, 150);
+            const low = randomInt(100, 300);
+            const total = high + medium + low;
+            
+            return {
+                total_threats: total,
+                high_severity: high,
+                medium_severity: medium,
+                low_severity: low,
+                blocked_ips_count: randomInt(5, 25),
+                total_events: total * randomInt(100, 200) // Assume roughly 1 threat per 100-200 events
+            };
+        }
+
+        function generateTimelineData() {
+            const hours = [];
+            const now = new Date();
+            for (let i = 23; i >= 0; i--) {
+                const d = new Date(now);
+                d.setHours(d.getHours() - i);
+                hours.push(d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            }
+
+            // Generate random trend data
+            return {
+                labels: hours,
+                high: Array(24).fill(0).map(() => randomInt(0, 5)),
+                medium: Array(24).fill(0).map(() => randomInt(2, 12)),
+                low: Array(24).fill(0).map(() => randomInt(5, 25))
+            };
+        }
+
+        function generateThreatsList(count) {
+            const threats = [];
+            for (let i = 0; i < count; i++) {
+                const type = THREAT_TYPES[randomInt(0, THREAT_TYPES.length - 1)];
+                const severity = SEVERITIES[randomInt(0, 2)];
+                const confidence = (Math.random() * 0.4 + 0.6).toFixed(2); // 0.60 - 1.00
+                
+                threats.push({
+                    threat_type: type,
+                    timestamp: randomTimeAgo(60 * 4), // Last 4 hours
+                    severity: severity,
+                    source_ip: randomIP(),
+                    target: '/api/v1/' + ['login', 'upload', 'admin', 'data'][randomInt(0,3)],
+                    confidence: confidence,
+                    description: `Suspicious behavior detected matching ${type} signature.`
+                });
+            }
+            // Sort by newest first
+            return threats.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        }
+
+        function generateBlockedIPs(count) {
+            const list = [];
+            for (let i = 0; i < count; i++) {
+                list.push({
+                    ip: randomIP(),
+                    reason: ['Repeated login failure', 'Malicious payload', 'Port scanning', 'Botnet signature'][randomInt(0,3)],
+                    threat_count: randomInt(5, 50),
+                    blocked_at: randomTimeAgo(60 * 24)
+                });
+            }
+            return list;
+        }
+
+        // --- UI UPDATE FUNCTIONS ---
+
+        function loadStats() {
+            const data = generateStats();
+            
+            // Animate numbers (simplified for basic implementation)
+            document.getElementById('totalThreats').textContent = data.total_threats;
+            document.getElementById('highSeverity').textContent = data.high_severity;
+            document.getElementById('mediumSeverity').textContent = data.medium_severity;
+            document.getElementById('lowSeverity').textContent = data.low_severity;
+            document.getElementById('blockedIPs').textContent = data.blocked_ips_count;
+            document.getElementById('totalEvents').textContent = data.total_events.toLocaleString();
+        }
+
+        function loadTimeline() {
+            const data = generateTimelineData();
+
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'High',
+                            data: data.high,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Medium',
+                            data: data.medium,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Low',
+                            data: data.low,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { enabled: true }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function loadThreatTypes() {
+            // Generate random counts for the doughnut chart
+            const counts = THREAT_TYPES.map(() => randomInt(5, 50));
+            const labels = THREAT_TYPES.map(t => t.replace(/_/g, ' '));
+
+            if (threatTypesChart) {
+                threatTypesChart.destroy();
+            }
+
+            const ctx = document.getElementById('threatTypesChart').getContext('2d');
+            threatTypesChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: [
+                            '#ef4444', '#f59e0b', '#10b981', '#3b82f6', 
+                            '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 12 } }
+                    }
+                }
+            });
+        }
+
+        function loadRecentThreats() {
+            const threats = generateThreatsList(8);
+            const container = document.getElementById('recentThreats');
+            
+            container.innerHTML = threats.map(threat => `
+                <div class="threat-item ${threat.severity}">
+                    <div class="threat-header">
+                        <span class="threat-type">${threat.threat_type.replace(/_/g, ' ')}</span>
+                        <span class="threat-time">${formatRelativeTime(threat.timestamp)}</span>
+                    </div>
+                    <div class="threat-details">
+                        <span class="severity-badge ${threat.severity}">${threat.severity}</span>
+                        ${threat.source_ip ? `<strong>IP:</strong> ${threat.source_ip} | ` : ''}
+                        ${threat.target ? `<strong>Target:</strong> ${threat.target} | ` : ''}
+                        <strong>Confidence:</strong> ${(threat.confidence * 100).toFixed(0)}%
+                    </div>
+                    <div class="threat-details">${threat.description}</div>
+                </div>
+            `).join('');
+        }
+
+        function loadTopAttackers() {
+            const container = document.getElementById('topAttackers');
+            // Generate 6 top attackers
+            const attackers = [];
+            for(let i=0; i<6; i++) {
+                attackers.push({
+                    ip: randomIP(),
+                    count: randomInt(50, 500),
+                    types: [THREAT_TYPES[randomInt(0,2)], THREAT_TYPES[randomInt(3,5)]].join(', ')
+                });
+            }
+
+            container.innerHTML = attackers.sort((a,b) => b.count - a.count).map(attacker => `
+                <div class="ip-item">
+                    <div class="ip">${attacker.ip}</div>
+                    <div class="info">Threats: <strong>${attacker.count}</strong></div>
+                    <div class="info">Types: ${attacker.types}</div>
+                </div>
+            `).join('');
+        }
+
+        function loadBlockedIPs() {
+            const blocked = generateBlockedIPs(4);
+            const container = document.getElementById('blockedIPsList');
+
+            container.innerHTML = blocked.map(ip => `
+                <div class="ip-item">
+                    <div class="ip">${ip.ip}</div>
+                    <div class="info">Reason: ${ip.reason}</div>
+                    <div class="info">Threats: <strong>${ip.threat_count}</strong></div>
+                    <div class="info">Blocked: ${formatRelativeTime(ip.blocked_at)}</div>
+                </div>
+            `).join('');
+        }
+
+        // --- MAIN EXECUTION ---
+        
+        async function refreshDashboard() {
+            // Simulate network delay for realism
+            const btn = document.querySelector('.refresh-btn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Refreshing...';
+            btn.disabled = true;
+            document.body.style.cursor = 'wait';
+
+            await new Promise(r => setTimeout(r, 600)); // 600ms simulated delay
+
+            loadStats();
+            loadTimeline();
+            loadThreatTypes();
+            loadRecentThreats();
+            loadTopAttackers();
+            loadBlockedIPs();
+
+            btn.textContent = originalText;
+            btn.disabled = false;
+            document.body.style.cursor = 'default';
+        }
+
+        // Initial Load
+        refreshDashboard();
+
+        // Auto-refresh every 10 seconds
+        setInterval(refreshDashboard, 10000);
+    </script>
+</body>
+</html>
